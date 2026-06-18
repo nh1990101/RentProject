@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+
+{% block title %}Excel导入 - 收租管理系统{% endblock %}
+
+{% block header %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center">
+    <h1 class="h2">Excel导入</h1>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-file-earmark-excel"></i> 从Excel文件导入数据</h5>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-info">
+                    <i class="bi bi-info-circle"></i>
+                    <strong>功能开发中...</strong>
+                    <p class="mb-0 mt-2">
+                        此功能将支持从整理后的Excel文件导入历史收租数据到系统数据库中。
+                        包括：房间信息、租客信息、收租记录、抄表记录等。
+                    </p>
+                </div>
+
+                <form method="POST" enctype="multipart/form-data">
+                    <div class="mb-3">
+                        <label for="excelFile" class="form-label">选择Excel文件</label>
+                        <input class="form-control" type="file" id="excelFile" name="excelFile" accept=".xlsx,.xls" disabled>
+                        <div class="form-text">支持.xlsx和.xls格式文件</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="importRooms" disabled>
+                            <label class="form-check-label" for="importRooms">
+                                导入房间信息
+                            </label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="importTenants" disabled>
+                            <label class="form-check-label" for="importTenants">
+                                导入租客信息
+                            </label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="importPayments" disabled checked>
+                            <label class="form-check-label" for="importPayments">
+                                导入收租记录
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-between">
+                        <a href="{{ url_for('index') }}" class="btn btn-secondary">
+                            <i class="bi bi-arrow-left"></i> 返回
+                        </a>
+                        <button type="submit" class="btn btn-primary" disabled>
+                            <i class="bi bi-upload"></i> 开始导入
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- 使用说明 -->
+        <div class="card mt-4">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-question-circle"></i> 使用说明</h5>
+            </div>
+            <div class="card-body">
+                <ol>
+                    <li class="mb-2">使用"整理收租表格.py"脚本整理原始Excel文件</li>
+                    <li class="mb-2">上传整理后的Excel文件（收租记录清单_整理后.xlsx）</li>
+                    <li class="mb-2">选择需要导入的数据类型</li>
+                    <li class="mb-2">点击"开始导入"按钮，系统会自动解析并导入数据</li>
+                    <li class="mb-2">导入完成后可以在相应页面查看和管理数据</li>
+                </ol>
+
+                <div class="alert alert-warning mt-3">
+                    <i class="bi bi-exclamation-triangle"></i>
+                    <strong>注意事项：</strong>
+                    <ul class="mb-0 mt-2">
+                        <li>导入前建议先备份数据库</li>
+                        <li>重复导入可能会造成数据重复，请谨慎操作</li>
+                        <li>Excel文件必须是已整理过的格式</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,228 @@
+{% extends "base.html" %}
+
+{% block title %}编辑收租记录 - 收租管理系统{% endblock %}
+
+{% block header %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center">
+    <h1 class="h2">编辑收租记录</h1>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-10 col-lg-8">
+        <div class="card">
+            <div class="card-body">
+                <form method="POST" id="paymentForm">
+                    <!-- 租赁信息（只读显示） -->
+                    <h5 class="mb-3"><i class="bi bi-info-circle"></i> 租赁信息</h5>
+
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">房间</label>
+                            <input type="text" class="form-control" value="{{ rental.room.room_number }}" readonly>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">租客</label>
+                            <input type="text" class="form-control" value="{{ rental.tenant.name }}" readonly>
+                        </div>
+                    </div>
+
+                    <hr class="my-4">
+
+                    <!-- 收租信息 -->
+                    <h5 class="mb-3"><i class="bi bi-calendar"></i> 收租信息</h5>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="payment_date" class="form-label">收租日期 <span class="text-danger">*</span></label>
+                            <input type="date" class="form-control" id="payment_date" name="payment_date"
+                                   value="{{ payment.payment_date.strftime('%Y-%m-%d') }}" required>
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label for="status" class="form-label">状态</label>
+                            <select class="form-select" id="status" name="status">
+                                <option value="paid" {% if payment.status == 'paid' %}selected{% endif %}>已收</option>
+                                <option value="pending" {% if payment.status == 'pending' %}selected{% endif %}>待收</option>
+                                <option value="overdue" {% if payment.status == 'overdue' %}selected{% endif %}>逾期</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <label for="rent_amount" class="form-label">租金（元）</label>
+                            <input type="number" step="0.01" class="form-control fee-input" id="rent_amount" name="rent_amount" value="{{ payment.rent_amount }}">
+                        </div>
+
+                        <div class="col-md-4 mb-3">
+                            <label for="network_fee" class="form-label">网络费（元）</label>
+                            <input type="number" step="0.01" class="form-control fee-input" id="network_fee" name="network_fee" value="{{ payment.network_fee }}">
+                        </div>
+
+                        <div class="col-md-4 mb-3">
+                            <label for="garbage_fee" class="form-label">垃圾费（元）</label>
+                            <input type="number" step="0.01" class="form-control fee-input" id="garbage_fee" name="garbage_fee" value="{{ payment.garbage_fee }}">
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <label for="water_fee" class="form-label">水费（元）</label>
+                            <input type="number" step="0.01" class="form-control" id="water_fee" name="water_fee" value="{{ payment.water_fee }}" readonly>
+                            <small class="text-muted">自动计算</small>
+                        </div>
+
+                        <div class="col-md-4 mb-3">
+                            <label for="electricity_fee" class="form-label">电费（元）</label>
+                            <input type="number" step="0.01" class="form-control" id="electricity_fee" name="electricity_fee" value="{{ payment.electricity_fee }}" readonly>
+                            <small class="text-muted">自动计算</small>
+                        </div>
+
+                        <div class="col-md-4 mb-3">
+                            <label for="other_fee" class="form-label">其他费用（元）</label>
+                            <input type="number" step="0.01" class="form-control fee-input" id="other_fee" name="other_fee" value="{{ payment.other_fee }}">
+                        </div>
+                    </div>
+
+                    <div class="alert alert-info">
+                        <strong>总金额：¥<span id="totalAmount">{{ "%.2f"|format(payment.total_amount) }}</span></strong>
+                    </div>
+
+                    <hr class="my-4">
+
+                    <!-- 抄表信息 -->
+                    <h5 class="mb-3"><i class="bi bi-speedometer"></i> 抄表信息</h5>
+
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <label for="reading_date" class="form-label">抄表日期</label>
+                            <input type="date" class="form-control" id="reading_date" name="reading_date"
+                                   value="{{ payment.meter_reading.reading_date.strftime('%Y-%m-%d') if payment.meter_reading else '' }}">
+                        </div>
+
+                        <div class="col-md-4 mb-3">
+                            <label for="water_reading" class="form-label">水表读数（吨）</label>
+                            <input type="number" step="0.01" class="form-control" id="water_reading" name="water_reading"
+                                   value="{{ payment.meter_reading.water_reading if payment.meter_reading else 0 }}">
+                            <small class="text-muted">
+                                上次: <span id="lastWater">-</span> |
+                                用量: <span id="waterUsage">0</span>吨 |
+                                单价: ¥<span id="waterUnitPrice">4</span>/吨
+                            </small>
+                        </div>
+
+                        <div class="col-md-4 mb-3">
+                            <label for="electricity_reading" class="form-label">电表读数（度）</label>
+                            <input type="number" step="0.01" class="form-control" id="electricity_reading" name="electricity_reading"
+                                   value="{{ payment.meter_reading.electricity_reading if payment.meter_reading else 0 }}">
+                            <small class="text-muted">
+                                上次: <span id="lastElec">-</span> |
+                                用量: <span id="elecUsage">0</span>度 |
+                                单价: ¥<span id="elecUnitPrice">1</span>/度
+                            </small>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="remark" class="form-label">备注</label>
+                        <textarea class="form-control" id="remark" name="remark" rows="2">{{ payment.remark or '' }}</textarea>
+                    </div>
+
+                    <div class="d-flex justify-content-between">
+                        <a href="{{ url_for('payments') }}" class="btn btn-secondary">
+                            <i class="bi bi-arrow-left"></i> 返回
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-save"></i> 保存修改
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let lastWaterReading = 0;
+let lastElecReading = 0;
+let waterUnitPrice = 5.0;  // 默认值改为5元
+let elecUnitPrice = 1.0;
+const rentalId = {{ payment.rental_id }};
+
+// 获取当前水电单价
+fetch('/api/fee_standards/current?year=' + new Date().getFullYear())
+    .then(res => res.json())
+    .then(data => {
+        waterUnitPrice = data.water_price;
+        elecUnitPrice = data.electricity_price;
+        document.getElementById('waterUnitPrice').textContent = waterUnitPrice.toFixed(2);
+        document.getElementById('elecUnitPrice').textContent = elecUnitPrice.toFixed(2);
+
+        // 重新计算（使用正确的单价）
+        calculateUtilityFees();
+    });
+
+// 设置上次抄表读数（从后端传入）
+{% if prev_reading %}
+lastWaterReading = {{ prev_reading.water_reading }};
+lastElecReading = {{ prev_reading.electricity_reading }};
+document.getElementById('lastWater').textContent = '{{ prev_reading.water_reading }} 吨 ({{ prev_reading.reading_date.strftime("%Y-%m-%d") }})';
+document.getElementById('lastElec').textContent = '{{ prev_reading.electricity_reading }} 度 ({{ prev_reading.reading_date.strftime("%Y-%m-%d") }})';
+{% else %}
+document.getElementById('lastWater').textContent = '无上次记录';
+document.getElementById('lastElec').textContent = '无上次记录';
+{% endif %}
+
+// 触发初始计算
+calculateUtilityFees();
+
+// 自动计算总金额
+document.querySelectorAll('.fee-input').forEach(input => {
+    input.addEventListener('input', calculateTotal);
+});
+
+document.getElementById('water_fee').addEventListener('change', calculateTotal);
+document.getElementById('electricity_fee').addEventListener('change', calculateTotal);
+
+function calculateTotal() {
+    let total = 0;
+    document.querySelectorAll('.fee-input').forEach(input => {
+        total += parseFloat(input.value) || 0;
+    });
+    total += parseFloat(document.getElementById('water_fee').value) || 0;
+    total += parseFloat(document.getElementById('electricity_fee').value) || 0;
+    document.getElementById('totalAmount').textContent = total.toFixed(2);
+}
+
+// 计算水电费
+function calculateUtilityFees() {
+    const currentWater = parseFloat(document.getElementById('water_reading').value) || 0;
+    const currentElec = parseFloat(document.getElementById('electricity_reading').value) || 0;
+
+    const waterUsage = Math.max(0, currentWater - lastWaterReading);
+    const elecUsage = Math.max(0, currentElec - lastElecReading);
+
+    const waterFee = waterUsage * waterUnitPrice;
+    const elecFee = elecUsage * elecUnitPrice;
+
+    document.getElementById('waterUsage').textContent = waterUsage.toFixed(2);
+    document.getElementById('elecUsage').textContent = elecUsage.toFixed(2);
+
+    document.getElementById('water_fee').value = waterFee.toFixed(2);
+    document.getElementById('electricity_fee').value = elecFee.toFixed(2);
+
+    calculateTotal();
+}
+
+// 监听抄表读数变化
+document.getElementById('water_reading').addEventListener('input', calculateUtilityFees);
+document.getElementById('electricity_reading').addEventListener('input', calculateUtilityFees);
+
+// 页面加载时计算总金额
+calculateTotal();
+</script>
+{% endblock %}

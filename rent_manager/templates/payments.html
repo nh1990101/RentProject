@@ -1,0 +1,203 @@
+{% extends "base.html" %}
+
+{% block title %}收租记录 - 收租管理系统{% endblock %}
+
+{% block header %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center">
+    <h1 class="h2">收租记录</h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <a href="{{ url_for('add_payment') }}" class="btn btn-primary">
+            <i class="bi bi-plus-circle"></i> 添加收租记录
+        </a>
+    </div>
+</div>
+{% endblock %}
+
+{% block content %}
+<!-- 月份选择器 -->
+<div class="card mb-3">
+    <div class="card-body">
+        <form method="GET" class="row g-3 align-items-end">
+            <div class="col-auto">
+                <label class="form-label mb-1"><strong>查看月份</strong></label>
+            </div>
+
+            <!-- 上月按钮 -->
+            <div class="col-auto">
+                {% if current_month == 1 %}
+                <a href="{{ url_for('payments', year=current_year-1, month=12) }}" class="btn btn-outline-secondary">
+                    <i class="bi bi-chevron-left"></i> 上月
+                </a>
+                {% else %}
+                <a href="{{ url_for('payments', year=current_year, month=current_month-1) }}" class="btn btn-outline-secondary">
+                    <i class="bi bi-chevron-left"></i> 上月
+                </a>
+                {% endif %}
+            </div>
+
+            <div class="col-auto">
+                <select class="form-select" name="year" id="year">
+                    {% for y in range(2020, 2030) %}
+                    <option value="{{ y }}" {% if y == current_year %}selected{% endif %}>{{ y }}年</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-auto">
+                <select class="form-select" name="month" id="month">
+                    {% for m in range(1, 13) %}
+                    <option value="{{ m }}" {% if m == current_month %}selected{% endif %}>{{ m }}月</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- 下月按钮 -->
+            <div class="col-auto">
+                {% if current_month == 12 %}
+                <a href="{{ url_for('payments', year=current_year+1, month=1) }}" class="btn btn-outline-secondary">
+                    下月 <i class="bi bi-chevron-right"></i>
+                </a>
+                {% else %}
+                <a href="{{ url_for('payments', year=current_year, month=current_month+1) }}" class="btn btn-outline-secondary">
+                    下月 <i class="bi bi-chevron-right"></i>
+                </a>
+                {% endif %}
+            </div>
+
+            <div class="col-auto">
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-calendar"></i> 查看
+                </button>
+            </div>
+
+            <div class="col-auto ms-auto">
+                <label class="form-label mb-1">筛选条件</label>
+            </div>
+            <div class="col-auto">
+                <select class="form-select" name="room_id">
+                    <option value="">全部房间</option>
+                    {% for room in rooms %}
+                    <option value="{{ room.id }}" {% if request.args.get('room_id')|int == room.id %}selected{% endif %}>
+                        {{ room.room_number }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="col-auto">
+                <select class="form-select" name="status">
+                    <option value="">全部状态</option>
+                    <option value="paid" {% if request.args.get('status') == 'paid' %}selected{% endif %}>已收</option>
+                    <option value="pending" {% if request.args.get('status') == 'pending' %}selected{% endif %}>待收</option>
+                    <option value="overdue" {% if request.args.get('status') == 'overdue' %}selected{% endif %}>逾期</option>
+                </select>
+            </div>
+
+            <div class="col-auto">
+                <a href="{{ url_for('payments') }}" class="btn btn-secondary">
+                    <i class="bi bi-arrow-clockwise"></i> 重置
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- 收租记录表格 -->
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h5 class="mb-0">
+            <i class="bi bi-calendar-check"></i> {{ current_year }}年{{ current_month }}月收租记录
+        </h5>
+        {% if payments %}
+        <div>
+            <span class="badge bg-primary">共 {{ payments|length }} 条记录</span>
+            <span class="badge bg-success">总计: ¥{{ "%.2f"|format(payments|sum(attribute='0.total_amount')) }}</span>
+        </div>
+        {% endif %}
+    </div>
+    <div class="card-body">
+        {% if payments %}
+        <div class="table-responsive">
+            <table class="table table-hover mobile-card-table">
+                <thead>
+                    <tr>
+                        <th>收租日期</th>
+                        <th>房间</th>
+                        <th>租客</th>
+                        <th>租金</th>
+                        <th>网络费</th>
+                        <th>垃圾费</th>
+                        <th>水费</th>
+                        <th>电费</th>
+                        <th>总金额</th>
+                        <th>状态</th>
+                        <th>抄表日期</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for payment, rental, room, tenant in payments %}
+                    <tr>
+                        <td data-label="收租日期">{{ payment.payment_date.strftime('%Y-%m-%d') }}</td>
+                        <td data-label="房间"><strong>{{ room.room_number }}</strong></td>
+                        <td data-label="租客">{{ tenant.name }}</td>
+                        <td data-label="租金">¥{{ "%.2f"|format(payment.rent_amount) }}</td>
+                        <td data-label="网络费">¥{{ "%.2f"|format(payment.network_fee) }}</td>
+                        <td data-label="垃圾费">¥{{ "%.2f"|format(payment.garbage_fee) }}</td>
+                        <td data-label="水费">¥{{ "%.2f"|format(payment.water_fee) }}</td>
+                        <td data-label="电费">¥{{ "%.2f"|format(payment.electricity_fee) }}</td>
+                        <td data-label="总金额"><strong>¥{{ "%.2f"|format(payment.total_amount) }}</strong></td>
+                        <td data-label="状态">
+                            {% if payment.status == 'paid' %}
+                            <span class="badge bg-success">已收</span>
+                            {% elif payment.status == 'pending' %}
+                            <span class="badge bg-warning">待收</span>
+                            {% else %}
+                            <span class="badge bg-danger">逾期</span>
+                            {% endif %}
+                        </td>
+                        <td data-label="抄表信息">
+                            {% if payment.meter_reading %}
+                            {{ payment.meter_reading.reading_date.strftime('%Y-%m-%d') }}
+                            <small class="text-muted d-block">
+                                水:{{ payment.meter_reading.water_reading }}吨
+                                电:{{ payment.meter_reading.electricity_reading }}度
+                            </small>
+                            {% else %}
+                            -
+                            {% endif %}
+                        </td>
+                        <td data-label="操作">
+                            <div class="btn-group" role="group">
+                                <a href="{{ url_for('edit_payment', id=payment.id) }}" class="btn btn-sm btn-outline-primary" title="编辑">
+                                    <i class="bi bi-pencil"></i> <span class="d-md-none">编辑</span>
+                                </a>
+                                <a href="{{ url_for('export_payments', room_id=room.id, year=current_year, month=current_month) }}"
+                                   class="btn btn-sm btn-outline-success"
+                                   title="导出PDF"
+                                   target="_blank">
+                                    <i class="bi bi-file-earmark-pdf"></i> <span class="d-md-none">导出</span>
+                                </a>
+                            <form action="{{ url_for('delete_payment', id=payment.id) }}" method="POST" class="d-inline"
+                                  onsubmit="return confirm('确定要删除这条收租记录吗？');">
+                                <button type="submit" class="btn btn-sm btn-outline-danger" title="删除">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-5">
+            <i class="bi bi-cash-coin fs-1 text-muted"></i>
+            <p class="text-muted mt-3">暂无收租记录</p>
+            <a href="{{ url_for('add_payment') }}" class="btn btn-primary">
+                <i class="bi bi-plus-circle"></i> 添加第一条记录
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

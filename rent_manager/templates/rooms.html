@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+
+{% block title %}房间管理 - 收租管理系统{% endblock %}
+
+{% block header %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center">
+    <h1 class="h2">房间管理</h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <a href="{{ url_for('add_room') }}" class="btn btn-primary">
+            <i class="bi bi-plus-circle"></i> 添加房间
+        </a>
+    </div>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-body">
+        {% if rooms %}
+        <div class="table-responsive">
+            <table class="table table-hover mobile-card-table">
+                <thead>
+                    <tr>
+                        <th>房间号</th>
+                        <th>类型</th>
+                        <th>租金（元/月）</th>
+                        <th>押金（元）</th>
+                        <th>状态</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for room in rooms %}
+                    <tr>
+                        <td data-label="房间号"><strong>{{ room.room_number }}</strong></td>
+                        <td data-label="类型">{{ room.room_type or '-' }}</td>
+                        <td data-label="租金（元/月）">¥{{ "%.2f"|format(room.rent) }}</td>
+                        <td data-label="押金（元）">¥{{ "%.2f"|format(room.deposit) }}</td>
+                        <td data-label="状态">
+                            {% if room.status == 'available' %}
+                            <span class="badge bg-success">空置</span>
+                            {% elif room.status == 'rented' %}
+                            <span class="badge bg-primary">已出租</span>
+                            {% else %}
+                            <span class="badge bg-secondary">维护中</span>
+                            {% endif %}
+                        </td>
+                        <td data-label="操作">
+                            <div class="btn-group" role="group">
+                                <a href="{{ url_for('edit_room', id=room.id) }}" class="btn btn-sm btn-outline-primary">
+                                    <i class="bi bi-pencil"></i> 编辑
+                                </a>
+                                <form action="{{ url_for('delete_room', id=room.id) }}" method="POST" style="display: inline;"
+                                      onsubmit="return confirm('确定要删除这个房间吗？');">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">
+                                        <i class="bi bi-trash"></i> 删除
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-5">
+            <i class="bi bi-building fs-1 text-muted"></i>
+            <p class="text-muted mt-3">还没有添加房间</p>
+            <a href="{{ url_for('add_room') }}" class="btn btn-primary">
+                <i class="bi bi-plus-circle"></i> 添加第一个房间
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

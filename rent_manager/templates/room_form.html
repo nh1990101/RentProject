@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+
+{% block title %}{% if room %}编辑房间{% else %}添加房间{% endif %} - 收租管理系统{% endblock %}
+
+{% block header %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center">
+    <h1 class="h2">{% if room %}编辑房间{% else %}添加房间{% endif %}</h1>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-8 col-lg-6">
+        <div class="card">
+            <div class="card-body">
+                <form method="POST">
+                    <div class="mb-3">
+                        <label for="room_number" class="form-label">房间号 <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="room_number" name="room_number"
+                               value="{{ room.room_number if room else '' }}" required>
+                        <div class="form-text">如: 101房, 102房</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="room_type" class="form-label">房间类型</label>
+                        <select class="form-select" id="room_type" name="room_type">
+                            <option value="">请选择</option>
+                            <option value="一房一厅" {% if room and room.room_type == '一房一厅' %}selected{% endif %}>一房一厅</option>
+                            <option value="两房一厅" {% if room and room.room_type == '两房一厅' %}selected{% endif %}>两房一厅</option>
+                            <option value="三房一厅" {% if room and room.room_type == '三房一厅' %}selected{% endif %}>三房一厅</option>
+                            <option value="单间" {% if room and room.room_type == '单间' %}selected{% endif %}>单间</option>
+                        </select>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="rent" class="form-label">月租金（元）</label>
+                            <input type="number" step="0.01" class="form-control" id="rent" name="rent"
+                                   value="{{ room.rent if room else 0 }}">
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label for="deposit" class="form-label">押金（元）</label>
+                            <input type="number" step="0.01" class="form-control" id="deposit" name="deposit"
+                                   value="{{ room.deposit if room else 0 }}">
+                        </div>
+                    </div>
+
+                    {% if room %}
+                    <div class="mb-3">
+                        <label for="status" class="form-label">状态</label>
+                        <select class="form-select" id="status" name="status">
+                            <option value="available" {% if room.status == 'available' %}selected{% endif %}>空置</option>
+                            <option value="rented" {% if room.status == 'rented' %}selected{% endif %}>已出租</option>
+                            <option value="maintenance" {% if room.status == 'maintenance' %}selected{% endif %}>维护中</option>
+                        </select>
+                    </div>
+                    {% endif %}
+
+                    <div class="d-flex justify-content-between">
+                        <a href="{{ url_for('rooms') }}" class="btn btn-secondary">
+                            <i class="bi bi-arrow-left"></i> 返回
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-save"></i> 保存
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

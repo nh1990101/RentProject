@@ -1,0 +1,231 @@
+{% extends "base.html" %}
+
+{% block title %}统计报表 - 收租管理系统{% endblock %}
+
+{% block header %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center">
+    <h1 class="h2">统计报表</h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <div class="btn-group me-2">
+            <a href="{{ url_for('reports', year=year-1) }}" class="btn btn-sm btn-outline-secondary">
+                <i class="bi bi-chevron-left"></i>
+            </a>
+            <button type="button" class="btn btn-sm btn-outline-secondary">{{ year }}年</button>
+            <a href="{{ url_for('reports', year=year+1) }}" class="btn btn-sm btn-outline-secondary">
+                <i class="bi bi-chevron-right"></i>
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block content %}
+<!-- 年度汇总卡片 -->
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card text-white bg-success">
+            <div class="card-body">
+                <h6 class="card-title">{{ year }}年总收入</h6>
+                <h2 class="mb-0">¥{{ "%.2f"|format(year_total_income) }}</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card text-white bg-danger">
+            <div class="card-body">
+                <h6 class="card-title">{{ year }}年总支出</h6>
+                <h2 class="mb-0">¥{{ "%.2f"|format(year_total_expense) }}</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card text-white {% if year_net_income >= 0 %}bg-primary{% else %}bg-warning{% endif %}">
+            <div class="card-body">
+                <h6 class="card-title">{{ year }}年净收入</h6>
+                <h2 class="mb-0">¥{{ "%.2f"|format(year_net_income) }}</h2>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 月度收入支出图表 -->
+<div class="card mb-4">
+    <div class="card-header">
+        <h5 class="mb-0"><i class="bi bi-bar-chart"></i> {{ year }}年月度收入/支出/净收入统计</h5>
+    </div>
+    <div class="card-body">
+        <canvas id="monthlyChart" height="80"></canvas>
+    </div>
+</div>
+
+<!-- 月度数据表格 -->
+<div class="card mb-4">
+    <div class="card-header">
+        <h5 class="mb-0"><i class="bi bi-table"></i> {{ year }}年月度明细</h5>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>月份</th>
+                        <th class="text-end">收入</th>
+                        <th class="text-end">支出</th>
+                        <th class="text-end">净收入</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in monthly_data %}
+                    <tr>
+                        <td>{{ item.month }}月</td>
+                        <td class="text-end text-success">¥{{ "%.2f"|format(item.income) }}</td>
+                        <td class="text-end text-danger">¥{{ "%.2f"|format(item.expense) }}</td>
+                        <td class="text-end {% if item.net_income >= 0 %}text-primary{% else %}text-warning{% endif %}">
+                            ¥{{ "%.2f"|format(item.net_income) }}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                    <tr class="table-active fw-bold">
+                        <td>总计</td>
+                        <td class="text-end text-success">¥{{ "%.2f"|format(year_total_income) }}</td>
+                        <td class="text-end text-danger">¥{{ "%.2f"|format(year_total_expense) }}</td>
+                        <td class="text-end {% if year_net_income >= 0 %}text-primary{% else %}text-warning{% endif %}">
+                            ¥{{ "%.2f"|format(year_net_income) }}
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- 房间收入排名 -->
+<div class="card">
+    <div class="card-header">
+        <h5 class="mb-0"><i class="bi bi-trophy"></i> 房间收入排名（历史总计）</h5>
+    </div>
+    <div class="card-body">
+        {% if room_income %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th width="80">排名</th>
+                        <th>房间号</th>
+                        <th>累计收入</th>
+                        <th width="300">收入占比</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% set total_income = room_income | sum(attribute='total') %}
+                    {% for room in room_income %}
+                    <tr>
+                        <td>
+                            {% if loop.index == 1 %}
+                            <span class="badge bg-warning text-dark fs-6">🥇 {{ loop.index }}</span>
+                            {% elif loop.index == 2 %}
+                            <span class="badge bg-secondary fs-6">🥈 {{ loop.index }}</span>
+                            {% elif loop.index == 3 %}
+                            <span class="badge bg-info fs-6">🥉 {{ loop.index }}</span>
+                            {% else %}
+                            <span class="badge bg-light text-dark">{{ loop.index }}</span>
+                            {% endif %}
+                        </td>
+                        <td><strong>{{ room.room_number }}</strong></td>
+                        <td><strong class="text-success">¥{{ "%.2f"|format(room.total) }}</strong></td>
+                        <td>
+                            {% set percentage = (room.total / total_income * 100) if total_income > 0 else 0 %}
+                            <div class="progress" style="height: 25px;">
+                                <div class="progress-bar bg-success" role="progressbar"
+                                     style="width: {{ percentage }}%"
+                                     aria-valuenow="{{ percentage }}" aria-valuemin="0" aria-valuemax="100">
+                                    {{ "%.1f"|format(percentage) }}%
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                    <tr class="table-active">
+                        <td colspan="2"><strong>总计</strong></td>
+                        <td colspan="2"><strong class="text-success fs-5">¥{{ "%.2f"|format(total_income) }}</strong></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="text-muted text-center py-4">暂无数据</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+// 月度收入支出图表
+const ctx = document.getElementById('monthlyChart');
+const monthlyData = {{ monthly_data | tojson }};
+
+const labels = monthlyData.map(d => d.month + '月');
+const incomeData = monthlyData.map(d => d.income);
+const expenseData = monthlyData.map(d => d.expense);
+const netIncomeData = monthlyData.map(d => d.net_income);
+
+new Chart(ctx, {
+    type: 'bar',
+    data: {
+        labels: labels,
+        datasets: [
+            {
+                label: '收入（元）',
+                data: incomeData,
+                backgroundColor: 'rgba(25, 135, 84, 0.7)',
+                borderColor: 'rgba(25, 135, 84, 1)',
+                borderWidth: 1
+            },
+            {
+                label: '支出（元）',
+                data: expenseData,
+                backgroundColor: 'rgba(220, 53, 69, 0.7)',
+                borderColor: 'rgba(220, 53, 69, 1)',
+                borderWidth: 1
+            },
+            {
+                label: '净收入（元）',
+                data: netIncomeData,
+                backgroundColor: 'rgba(13, 110, 253, 0.7)',
+                borderColor: 'rgba(13, 110, 253, 1)',
+                borderWidth: 1
+            }
+        ]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: true,
+        scales: {
+            y: {
+                beginAtZero: true,
+                ticks: {
+                    callback: function(value) {
+                        return '¥' + value.toLocaleString();
+                    }
+                }
+            }
+        },
+        plugins: {
+            legend: {
+                display: true,
+                position: 'top'
+            },
+            tooltip: {
+                callbacks: {
+                    label: function(context) {
+                        return context.dataset.label + ': ¥' + context.parsed.y.toFixed(2);
+                    }
+                }
+            }
+        }
+    }
+});
+</script>
+{% endblock %}

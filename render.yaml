@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: rent-manager
+    env: python
+    region: singapore
+    plan: free
+    buildCommand: pip install -r rent_manager/requirements.txt
+    startCommand: cd rent_manager && python app.py
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.9.16
+      - key: FLASK_ENV
+        value: production

@@ -1,0 +1,246 @@
+{% extends "base.html" %}
+
+{% block title %}支出管理 - 收租管理系统{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2">支出管理</h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addExpenseModal">
+            <i class="bi bi-plus-circle"></i> 添加支出
+        </button>
+    </div>
+</div>
+
+<!-- 月份选择器 -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="get" class="row g-3">
+            <div class="col-md-3">
+                <label class="form-label">年份</label>
+                <select name="year" class="form-select" onchange="this.form.submit()">
+                    {% for y in range(2020, 2030) %}
+                    <option value="{{ y }}" {% if y == year %}selected{% endif %}>{{ y }}年</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">月份</label>
+                <select name="month" class="form-select" onchange="this.form.submit()">
+                    {% for m in range(1, 13) %}
+                    <option value="{{ m }}" {% if m == month %}selected{% endif %}>{{ m }}月</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- 统计卡片 -->
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card text-white bg-danger">
+            <div class="card-body">
+                <h5 class="card-title">本月总支出</h5>
+                <h2 class="mb-0">¥{{ "%.2f"|format(total_expense) }}</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card text-white bg-info">
+            <div class="card-body">
+                <h5 class="card-title">支出笔数</h5>
+                <h2 class="mb-0">{{ expenses|length }} 笔</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card text-white bg-secondary">
+            <div class="card-body">
+                <h5 class="card-title">支出类别</h5>
+                <h2 class="mb-0">{{ category_stats|length }} 类</h2>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 按类别统计 -->
+{% if category_stats %}
+<div class="card mb-4">
+    <div class="card-header">
+        <i class="bi bi-pie-chart"></i> 按类别统计
+    </div>
+    <div class="card-body">
+        <div class="row">
+            {% for category, amount in category_stats.items() %}
+            <div class="col-md-3 mb-3">
+                <div class="border rounded p-3">
+                    <h6 class="text-muted mb-1">{{ category }}</h6>
+                    <h5 class="mb-0 text-danger">¥{{ "%.2f"|format(amount) }}</h5>
+                    <small class="text-muted">{{ "%.1f"|format(amount/total_expense*100) if total_expense > 0 else 0 }}%</small>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- 支出记录列表 -->
+<div class="card">
+    <div class="card-header">
+        <i class="bi bi-list-ul"></i> {{ year }}年{{ month }}月支出记录
+    </div>
+    <div class="card-body">
+        {% if expenses %}
+        <div class="table-responsive">
+            <table class="table table-hover mobile-card-table">
+                <thead>
+                    <tr>
+                        <th>日期</th>
+                        <th>类别</th>
+                        <th>金额</th>
+                        <th>描述</th>
+                        <th>备注</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for expense in expenses %}
+                    <tr>
+                        <td data-label="日期">{{ expense.expense_date.strftime('%Y-%m-%d') }}</td>
+                        <td data-label="类别"><span class="badge bg-primary">{{ expense.category }}</span></td>
+                        <td data-label="金额" class="text-danger fw-bold">¥{{ "%.2f"|format(expense.amount) }}</td>
+                        <td data-label="描述">{{ expense.description or '-' }}</td>
+                        <td data-label="备注">{{ expense.remark or '-' }}</td>
+                        <td data-label="操作">
+                            <div class="btn-group" role="group">
+                                <button class="btn btn-sm btn-outline-primary"
+                                        onclick="editExpense({{ expense.id }}, '{{ expense.expense_date.strftime('%Y-%m-%d') }}', '{{ expense.category }}', {{ expense.amount }}, '{{ expense.description or '' }}', '{{ expense.remark or '' }}')">
+                                    <i class="bi bi-pencil"></i> <span class="d-md-none">编辑</span>
+                                </button>
+                                <form method="post" action="{{ url_for('delete_expense', expense_id=expense.id) }}"
+                                      style="display: inline;"
+                                      onsubmit="return confirm('确定要删除这条支出记录吗？');">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">
+                                        <i class="bi bi-trash"></i> <span class="d-md-none">删除</span>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="alert alert-info mb-0">
+            <i class="bi bi-info-circle"></i> 本月暂无支出记录
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- 添加支出模态框 -->
+<div class="modal fade" id="addExpenseModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">添加支出记录</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="post" action="{{ url_for('add_expense') }}">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">支出日期 *</label>
+                        <input type="date" name="expense_date" class="form-control" value="{{ '%04d-%02d-01'|format(year, month) }}" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">支出类别 *</label>
+                        <input type="text" name="category" class="form-control" list="categoryList" placeholder="如：水费、电费、物业费、维修费等" required>
+                        <datalist id="categoryList">
+                            <option value="水费">
+                            <option value="电费">
+                            <option value="物业费">
+                            <option value="维修费">
+                            <option value="清洁费">
+                            <option value="税费">
+                            <option value="其他">
+                        </datalist>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">金额 *</label>
+                        <input type="number" name="amount" class="form-control" step="0.01" min="0" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">描述</label>
+                        <input type="text" name="description" class="form-control" placeholder="简短描述">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">备注</label>
+                        <textarea name="remark" class="form-control" rows="2"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="submit" class="btn btn-primary">保存</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- 编辑支出模态框 -->
+<div class="modal fade" id="editExpenseModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">编辑支出记录</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="post" id="editExpenseForm">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">支出日期 *</label>
+                        <input type="date" name="expense_date" id="edit_expense_date" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">支出类别 *</label>
+                        <input type="text" name="category" id="edit_category" class="form-control" list="categoryList" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">金额 *</label>
+                        <input type="number" name="amount" id="edit_amount" class="form-control" step="0.01" min="0" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">描述</label>
+                        <input type="text" name="description" id="edit_description" class="form-control">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">备注</label>
+                        <textarea name="remark" id="edit_remark" class="form-control" rows="2"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="submit" class="btn btn-primary">保存</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+function editExpense(id, date, category, amount, description, remark) {
+    document.getElementById('editExpenseForm').action = "{{ url_for('edit_expense', expense_id=0) }}".replace('0', id);
+    document.getElementById('edit_expense_date').value = date;
+    document.getElementById('edit_category').value = category;
+    document.getElementById('edit_amount').value = amount;
+    document.getElementById('edit_description').value = description;
+    document.getElementById('edit_remark').value = remark;
+
+    var modal = new bootstrap.Modal(document.getElementById('editExpenseModal'));
+    modal.show();
+}
+</script>
+{% endblock %}
